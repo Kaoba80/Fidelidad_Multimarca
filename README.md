@@ -42,6 +42,7 @@
 
 * Registro, inicio y cierre de sesión con Firebase Authentication. La sesión se recuerda al volver a abrir la app.
 * Cambio de correo y contraseña desde Ajustes.
+* Eliminación de la cuenta desde las Preguntas Frecuentes, confirmando el correo y la contraseña.
 * Código QR personal, generado al momento.
 * Carrusel de ofertas destacadas, normas del programa y catálogo de recompensas de los seis locales.
 * Pantallas de puntos y de historial (con datos de ejemplo).
@@ -51,9 +52,8 @@
 
 * Leer los códigos QR de los tickets: el botón central ya abre la cámara, pero todavía no analiza la foto ni suma puntos.
 * Guardar el saldo y el historial reales de cada cliente.
-* Botón **"Canjear"** de las recompensas.
+* Descontar los puntos al canjear desde la app (por ahora, el botón **"Canjear"** explica cómo canjear en el local y lleva a tu código QR).
 * Envío real del correo para recuperar la contraseña.
-* Eliminación real de la cuenta.
 * Chat con el administrador y textos legales definitivos (Términos y Condiciones y Aviso Legal).
 
 ---
@@ -72,7 +72,7 @@ La aplicación ha sido desarrollada utilizando una arquitectura híbrida y moder
 | Tecnología | Uso en la app |
 | --- | --- |
 | Android SDK | Compilada con el SDK 36 (`compileSdk` y `targetSdk`) y compatible desde Android 7.0 (`minSdk` 24) |
-| Firebase Authentication | Registro, inicio y cierre de sesión, y cambio de email y contraseña |
+| Firebase Authentication | Registro, inicio y cierre de sesión, cambio de email y contraseña, y eliminación de la cuenta |
 | ZXing | Generación del código QR personal del usuario |
 | Material Components | Tarjetas, campos de texto, botones, diálogos, botón flotante e indicador del carrusel |
 | ViewPager2 y RecyclerView (AndroidX) | Carrusel de ofertas destacadas y cuadrícula de recompensas de cada local |
@@ -84,7 +84,7 @@ La aplicación ha sido desarrollada utilizando una arquitectura híbrida y moder
 * **Activar la Cámara (`MainActivity`):** El botón central abre la app de cámara del sistema con `MediaStore.ACTION_IMAGE_CAPTURE` y, si no puede, avisa con el mensaje *"No se pudo abrir la cámara"*. Analizar la foto para leer el QR del ticket está pendiente.
 * **Sesión recordada (`LoginActivity`):** Al abrir la app comprueba si ya hay una sesión de Firebase iniciada y, si la hay, entra directamente en la pantalla principal.
 * **Validación de contraseñas (`RegistroActivity` y `EditarPerfilActivity`):** Una expresión regular exige al menos 6 caracteres con una mayúscula, una minúscula, un número y un símbolo.
-* **Reautenticación (`EditarPerfilActivity`):** Antes de cambiar el correo o la contraseña, vuelve a comprobar la contraseña actual con Firebase, que lo exige para las operaciones sensibles.
+* **Reautenticación (`EditarPerfilActivity` y `FaqFragment`):** Antes de cambiar el correo o la contraseña, o de eliminar la cuenta, vuelve a comprobar la contraseña actual con Firebase, que lo exige para las operaciones sensibles.
 
 ### Plataforma y equipos
 * **Dispositivos:** Pensada y optimizada para **teléfonos móviles estándar**.
@@ -201,10 +201,10 @@ En la pantalla **Principal**, haz scroll hacia abajo hasta la sección **Ofertas
     * 🍹 *Cóctel Fantasía - 250 pts*
     * 🍻 *2x1 en Copas - 300 pts*
     * 👕 *Camiseta Exclusiva - 600 pts*
-3. Para canjear un artículo, asegúrate de tener los puntos suficientes, avisa al personal del local antes de pagar y enseña tu código QR personal (apartado 3.2), tal y como explican las Preguntas Frecuentes.
+3. Pulsa el botón **"Canjear"** debajo del artículo que quieras. La app te recordará su precio y cómo canjearlo: asegúrate de tener los puntos suficientes, avisa al personal del local antes de pagar y enseña tu código QR personal. Pulsa **"Ir a mi código QR"** para pasar a la pantalla de tus puntos y abrirlo (apartado 3.2).
 4. Para cerrar el catálogo, pulsa la **X** de la parte superior derecha.
 
-> 🚧 **Pendiente:** El botón **"Canjear"** que aparece debajo de cada artículo todavía no está operativo.
+> 🚧 **Pendiente:** Por ahora el canje se confirma en el local y la app todavía no descuenta los puntos de tu saldo.
 
 <details>
 <summary>Ver el catálogo completo de los seis locales</summary>
@@ -249,11 +249,10 @@ Al final de la pantalla de *Configuración*, pulsa el botón **"Cerrar Sesión"*
 #### 5.5 Eliminar la cuenta
 Si deseas darte de baja definitivamente del programa de fidelidad y borrar todos tus datos y puntos de los servidores, entra en **Preguntas Frecuentes (FAQ)** y abre la pregunta **"¿Cómo eliminar mi cuenta definitivamente?"**:
 1. Pulsa el botón **"Eliminar mi cuenta y mis datos"**.
-2. Escribe tu correo electrónico para confirmar y pulsa **"ELIMINAR"** (o **"CANCELAR"** si cambias de idea).
+2. Para confirmar que eres tú, escribe tu correo electrónico y tu contraseña, y pulsa **"ELIMINAR"** (o **"CANCELAR"** si cambias de idea).
+3. La app borrará tu cuenta, cerrará la sesión y te llevará a la pantalla de inicio de sesión con el mensaje *"Cuenta eliminada correctamente"*.
 
 Ten en cuenta que esta acción es irreversible.
-
-> 🚧 **Pendiente:** Por ahora la eliminación es una simulación y la app todavía no borra la cuenta ni sus datos.
 
 ---
 
@@ -268,7 +267,7 @@ Ten en cuenta que esta acción es irreversible.
 
 ### Caso 2: Canjear puntos por una recompensa física
 * **Situación:** El usuario tiene puntos suficientes para un premio (ej. una camiseta).
-* **Acción:** Consulta el catálogo del local en la sección de ofertas, elige el premio y avisa al personal antes de pagar. Luego, genera su código QR personal pulsando el logo central de la pantalla de puntos.
+* **Acción:** Selecciona el local en la sección de ofertas, elige el premio y pulsa "Canjear". La app le recuerda que avise al personal antes de pagar y le lleva a la pantalla de puntos, donde genera su código QR personal pulsando el logo central.
 * **Resultado:** El personal del local escanea el QR del usuario para confirmar la transacción y entrega el premio.
 
 ---

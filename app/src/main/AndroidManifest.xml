@@ -25,7 +25,6 @@
         <activity android:name=".CondicionesActivity" android:exported="false" />
         <activity android:name=".OlvidePasswordActivity" android:exported="false" />
         <activity android:name=".EditarPerfilActivity" android:exported="false" />
-        <activity android:name=".ChatAdminActivity" android:exported="false" />
 
     </application>
 

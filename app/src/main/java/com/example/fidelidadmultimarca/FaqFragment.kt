@@ -14,11 +14,12 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseUser
 
 class FaqFragment : Fragment() {
-
-    // Correo simulado (se movió aquí porque aquí se usa ahora)
-    private val correoUsuarioActual = "usuario@fidelidad.com"
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.fragment_faq, container, false)
@@ -42,7 +43,7 @@ class FaqFragment : Fragment() {
         val layoutRespuestaEliminar = view.findViewById<LinearLayout>(R.id.layoutRespuestaEliminar)
         cardFaqEliminar.setOnClickListener { toggleVisibility(layoutRespuestaEliminar) }
 
-        // Botón Eliminar Cuenta (Llama a TU función)
+        // Botón Eliminar Cuenta (pide el correo y la contraseña antes de borrarla)
         val btnEliminarCuentaFaq = view.findViewById<MaterialButton>(R.id.btnEliminarCuentaFaq)
         btnEliminarCuentaFaq.setOnClickListener {
             mostrarDialogoEliminarCuenta()
@@ -57,35 +58,83 @@ class FaqFragment : Fragment() {
         }
     }
 
-    // Tu lógica original, ahora dentro de FAQ
+    // Diálogo de confirmación: el usuario escribe su correo (el de la sesión actual)
+    // y su contraseña, que Firebase necesita para dejar borrar la cuenta
     private fun mostrarDialogoEliminarCuenta() {
-        val input = EditText(requireContext())
-        input.hint = "Escribe tu correo aquí"
-        input.inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val usuario = FirebaseAuth.getInstance().currentUser
+        val correoActual = usuario?.email
+        if (usuario == null || correoActual == null) {
+            Toast.makeText(requireContext(), "No hay ninguna sesión iniciada", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val inputCorreo = EditText(requireContext())
+        inputCorreo.hint = "Escribe tu correo aquí"
+        inputCorreo.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+
+        val inputPassword = EditText(requireContext())
+        inputPassword.hint = "Escribe tu contraseña"
+        inputPassword.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
 
         val layout = LinearLayout(requireContext())
+        layout.orientation = LinearLayout.VERTICAL
         layout.setPadding(50, 20, 50, 0)
-        layout.addView(input, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        layout.addView(inputCorreo, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        layout.addView(inputPassword, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("¿Eliminar Cuenta?")
-            .setMessage("Esta acción es irreversible. Para confirmar que eres tú, escribe tu correo electrónico ($correoUsuarioActual):")
+            .setMessage("Esta acción es irreversible. Para confirmar que eres tú, escribe tu correo electrónico ($correoActual) y tu contraseña:")
             .setView(layout)
-            .setPositiveButton("ELIMINAR") { dialog, _ ->
-                val textoEscrito = input.text.toString().trim()
+            .setPositiveButton("ELIMINAR") { _, _ ->
+                val correoEscrito = inputCorreo.text.toString().trim()
+                val password = inputPassword.text.toString()
 
-                if (textoEscrito.equals(correoUsuarioActual, ignoreCase = true)) {
-                    Toast.makeText(requireContext(), "Cuenta eliminada correctamente", Toast.LENGTH_LONG).show()
-                    val intent = Intent(requireContext(), LoginActivity::class.java)
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    startActivity(intent)
-                } else {
+                if (!correoEscrito.equals(correoActual, ignoreCase = true)) {
                     Toast.makeText(requireContext(), "El correo no coincide. Operación cancelada.", Toast.LENGTH_LONG).show()
+                } else if (password.isEmpty()) {
+                    Toast.makeText(requireContext(), "Debes escribir tu contraseña. Operación cancelada.", Toast.LENGTH_LONG).show()
+                } else {
+                    eliminarCuenta(usuario, correoActual, password)
                 }
             }
             .setNegativeButton("CANCELAR") { dialog, _ ->
                 dialog.dismiss()
             }
             .show()
+    }
+
+    // Borra la cuenta de Firebase y vuelve al inicio de sesión sin ninguna sesión abierta
+    private fun eliminarCuenta(usuario: FirebaseUser, correo: String, password: String) {
+        // Contexto de la aplicación: las respuestas de Firebase llegan más tarde
+        // y para entonces esta pantalla podría estar cerrada
+        val contexto = requireContext().applicationContext
+        val credencial = EmailAuthProvider.getCredential(correo, password)
+
+        // 1. Volver a comprobar la contraseña (Firebase lo exige para borrar la cuenta)
+        usuario.reauthenticate(credencial).addOnCompleteListener { tareaAuth ->
+            if (!tareaAuth.isSuccessful) {
+                val mensaje = if (tareaAuth.exception is FirebaseAuthInvalidCredentialsException) {
+                    "Contraseña incorrecta. Operación cancelada."
+                } else {
+                    "No se pudo comprobar tu identidad: ${tareaAuth.exception?.message}"
+                }
+                Toast.makeText(contexto, mensaje, Toast.LENGTH_LONG).show()
+                return@addOnCompleteListener
+            }
+
+            // 2. Borrar la cuenta, cerrar la sesión y volver al inicio de sesión
+            usuario.delete().addOnCompleteListener { tareaBorrado ->
+                if (tareaBorrado.isSuccessful) {
+                    FirebaseAuth.getInstance().signOut()
+                    Toast.makeText(contexto, "Cuenta eliminada correctamente", Toast.LENGTH_LONG).show()
+                    val intent = Intent(contexto, LoginActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    contexto.startActivity(intent)
+                } else {
+                    Toast.makeText(contexto, "No se pudo eliminar la cuenta: ${tareaBorrado.exception?.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 }

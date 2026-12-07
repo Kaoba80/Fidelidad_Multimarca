@@ -23,7 +23,9 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 
@@ -50,22 +52,27 @@ class OfertasFragment : Fragment() {
         val cardPuntosPill = view.findViewById<MaterialCardView>(R.id.cardPuntosPill)
         cardPuntosPill.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-
-            // Forzamos el nombre de la transición por código para evitar fallos del XML
-            it.transitionName = "animacion_pildora"
-
-            parentFragmentManager.beginTransaction()
-                .setReorderingAllowed(true) // ¡ESTA ES LA LÍNEA QUE EVITA QUE LA APP SE CIERRE!
-                .addSharedElement(it, "animacion_pildora")
-                .replace(R.id.contenedorPrincipal, PuntosFragment())
-                .addToBackStack(null)
-                .commit()
+            abrirPantallaPuntos(it)
         }
 
         configurarCarruselYDots(view)
         configurarDesplegable(view)
         configurarBotonesLocales(view)
         encenderAnimacionesLogos(view)
+    }
+
+    // Abre la pantalla de puntos (donde está el código QR) con la animación de la píldora.
+    // La usan la propia píldora y el botón "Canjear" de las recompensas.
+    private fun abrirPantallaPuntos(pildora: View) {
+        // Forzamos el nombre de la transición por código para evitar fallos del XML
+        pildora.transitionName = "animacion_pildora"
+
+        parentFragmentManager.beginTransaction()
+            .setReorderingAllowed(true) // ¡ESTA ES LA LÍNEA QUE EVITA QUE LA APP SE CIERRE!
+            .addSharedElement(pildora, "animacion_pildora")
+            .replace(R.id.contenedorPrincipal, PuntosFragment())
+            .addToBackStack(null)
+            .commit()
     }
 
     private fun configurarCarruselYDots(view: View) {
@@ -156,27 +163,27 @@ class OfertasFragment : Fragment() {
         val listaOfertasCupones: List<OfertaCupon> = when (localId) {
             R.id.btnRinconguay -> {
                 tvTituloLocalPopup.text = "El Rincón Guay"
-                listOf(OfertaCupon("🌈 Shot Arcoíris - 100 pts"), OfertaCupon("🍹 Cóctel Fantasía - 250 pts"), OfertaCupon("🍻 2x1 en Copas - 300 pts"), OfertaCupon("👕 Camiseta Exclusiva - 600 pts"))
+                listOf(OfertaCupon("🌈 Shot Arcoíris", 100), OfertaCupon("🍹 Cóctel Fantasía", 250), OfertaCupon("🍻 2x1 en Copas", 300), OfertaCupon("👕 Camiseta Exclusiva", 600))
             }
             R.id.btnOneLove -> {
                 tvTituloLocalPopup.text = "One Love Madrid"
-                listOf(OfertaCupon("💛 Chupito Jäger - 150 pts"), OfertaCupon("🎟 Pulsera Fast-Pass - 400 pts"), OfertaCupon("🍾 Botella VIP - 1000 pts"), OfertaCupon("👑 Reservado VIP - 2000 pts"))
+                listOf(OfertaCupon("💛 Chupito Jäger", 150), OfertaCupon("🎟 Pulsera Fast-Pass", 400), OfertaCupon("🍾 Botella VIP", 1000), OfertaCupon("👑 Reservado VIP", 2000))
             }
             R.id.btnRebelFlame -> {
                 tvTituloLocalPopup.text = "Rebel Flame"
-                listOf(OfertaCupon("🍺 Jarra de Cerveza - 150 pts"), OfertaCupon("🌮 Nachos Rebeldes - 200 pts"), OfertaCupon("🔥 Cóctel de Fuego - 300 pts"), OfertaCupon("💨 Shisha Premium - 400 pts"))
+                listOf(OfertaCupon("🍺 Jarra de Cerveza", 150), OfertaCupon("🌮 Nachos Rebeldes", 200), OfertaCupon("🔥 Cóctel de Fuego", 300), OfertaCupon("💨 Shisha Premium", 400))
             }
             R.id.btnLavapies -> {
                 tvTituloLocalPopup.text = "Sauna Lavapiés"
-                listOf(OfertaCupon("🥤 Bebida Energética - 100 pts"), OfertaCupon("🔐 Taquilla Gratis - 150 pts"), OfertaCupon("💆 Masaje 15 min - 500 pts"), OfertaCupon("🎟 Entrada 2x1 - 800 pts"))
+                listOf(OfertaCupon("🥤 Bebida Energética", 100), OfertaCupon("🔐 Taquilla Gratis", 150), OfertaCupon("💆 Masaje 15 min", 500), OfertaCupon("🎟 Entrada 2x1", 800))
             }
             R.id.btnRing -> {
                 tvTituloLocalPopup.text = "The Private Ring"
-                listOf(OfertaCupon("🧥 Guardarropa - 50 pts"), OfertaCupon("🍸 Copa Gratis - 300 pts"), OfertaCupon("🥊 Pase Rápido Finde - 400 pts"), OfertaCupon("🖤 Reservado VIP - 1500 pts"))
+                listOf(OfertaCupon("🧥 Guardarropa", 50), OfertaCupon("🍸 Copa Gratis", 300), OfertaCupon("🥊 Pase Rápido Finde", 400), OfertaCupon("🖤 Reservado VIP", 1500))
             }
             R.id.btnToledo -> {
                 tvTituloLocalPopup.text = "Sauna Toledo"
-                listOf(OfertaCupon("🧖 Toalla Extra - 50 pts"), OfertaCupon("💦 Bebida Relax - 100 pts"), OfertaCupon("🍊 Zumo Natural - 120 pts"), OfertaCupon("🎫 Pase Mensual - 3000 pts"))
+                listOf(OfertaCupon("🧖 Toalla Extra", 50), OfertaCupon("💦 Bebida Relax", 100), OfertaCupon("🍊 Zumo Natural", 120), OfertaCupon("🎫 Pase Mensual", 3000))
             }
             else -> {
                 tvTituloLocalPopup.text = "Ofertas"
@@ -185,7 +192,9 @@ class OfertasFragment : Fragment() {
         }
 
         recyclerOfertas.layoutManager = GridLayoutManager(requireContext(), 2)
-        recyclerOfertas.adapter = OfertasCuponAdapter(listaOfertasCupones)
+        recyclerOfertas.adapter = OfertasCuponAdapter(listaOfertasCupones) { oferta ->
+            mostrarDialogoCanjear(oferta, dialog)
+        }
 
         btnCerrarPopup.setOnClickListener {
             val animOut = ObjectAnimator.ofFloat(cardPopup, "alpha", 1f, 0f).setDuration(200)
@@ -209,6 +218,21 @@ class OfertasFragment : Fragment() {
         set.play(lineX).with(lineY)
         set.play(expandY).with(fadeIn).after(lineX)
         set.start()
+    }
+
+    // Botón "Canjear": el canje se confirma en el local escaneando el código QR del cliente,
+    // así que se recuerda el precio y cómo canjear, y se ofrece ir directamente al QR.
+    // Descontar los puntos desde la app requerirá guardar el saldo real de cada cliente.
+    private fun mostrarDialogoCanjear(oferta: OfertaCupon, popupOfertas: android.app.Dialog) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Canjear ${oferta.nombre}")
+            .setMessage("Esta recompensa cuesta ${oferta.puntos} pts.\n\nPara canjearla, avisa al personal del local antes de pagar y enseña tu código QR para que lo escaneen.")
+            .setPositiveButton("Ir a mi código QR") { _, _ ->
+                popupOfertas.dismiss()
+                view?.findViewById<View>(R.id.cardPuntosPill)?.let { abrirPantallaPuntos(it) }
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     override fun onDestroyView() {
@@ -235,18 +259,31 @@ class OfertasFragment : Fragment() {
         override fun getItemCount() = ofertas.size
     }
 
-    data class OfertaCupon(val texto: String)
+    // Recompensa del catálogo de un local: nombre (con su emoji) y precio en puntos
+    data class OfertaCupon(val nombre: String, val puntos: Int)
 
-    inner class OfertasCuponAdapter(private val ofertas: List<OfertaCupon>) : RecyclerView.Adapter<OfertasCuponAdapter.ViewHolder>() {
+    inner class OfertasCuponAdapter(
+        private val ofertas: List<OfertaCupon>,
+        private val alPulsarCanjear: (OfertaCupon) -> Unit
+    ) : RecyclerView.Adapter<OfertasCuponAdapter.ViewHolder>() {
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val tvTituloCupon: TextView = view.findViewById(R.id.tvTituloOfertaCupon)
+            val tvPuntosCupon: TextView = view.findViewById(R.id.tvPuntosCupon)
+            val btnCanjearCupon: MaterialButton = view.findViewById(R.id.btnCanjearCupon)
         }
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context).inflate(R.layout.item_oferta_cupon, parent, false)
             return ViewHolder(view)
         }
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            holder.tvTituloCupon.text = ofertas[position].texto
+            val oferta = ofertas[position]
+            holder.tvTituloCupon.text = oferta.nombre
+            // Cada recompensa muestra su propio precio
+            holder.tvPuntosCupon.text = "Canjeable por ${oferta.puntos} pts"
+            holder.btnCanjearCupon.setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                alPulsarCanjear(oferta)
+            }
         }
         override fun getItemCount() = ofertas.size
     }

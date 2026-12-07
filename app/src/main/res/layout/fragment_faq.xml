@@ -91,7 +91,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Tus puntos no caducan siempre y cuando registres al menos una visita en un periodo de 12 meses. Si superas ese tiempo sin actividad, el contador se reiniciará a cero.\n\nLos puntos son estrictamente personales e intransferibles, ya que están asociados de forma única a tu correo electrónico."
+                        android:text="Tus puntos caducan 12 meses después de la fecha en que los obtuviste. En tu Historial de Puntos puedes ver cuánto le queda a cada visita antes de caducar.\n\nLos puntos son estrictamente personales e intransferibles, ya que están asociados de forma única a tu correo electrónico."
                         android:textColor="@color/colorTextSecondary"
                         android:textSize="14sp"/>
                 </LinearLayout>
