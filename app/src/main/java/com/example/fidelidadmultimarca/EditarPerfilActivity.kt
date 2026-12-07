@@ -6,6 +6,7 @@ import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -64,6 +65,12 @@ class EditarPerfilActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            if (nuevoCorreo.isNotEmpty() && nuevoCorreo.equals(user.email, ignoreCase = true)) {
+                etNuevoCorreo.error = "Ese ya es tu correo actual"
+                etNuevoCorreo.requestFocus()
+                return@setOnClickListener
+            }
+
             if (nuevaPass.isNotEmpty() && !nuevaPass.matches(passwordRegex)) {
                 etNuevaPass.error = "Mínimo 6 caracteres, 1 mayúscula, 1 número y 1 símbolo"
                 etNuevaPass.requestFocus()
@@ -83,12 +90,17 @@ class EditarPerfilActivity : AppCompatActivity() {
                     if (nuevoCorreo.isNotEmpty()) operacionesEsperadas++
                     if (nuevaPass.isNotEmpty()) operacionesEsperadas++
 
-                    // Actualizar Correo
+                    // Correo que quedará pendiente de confirmar (null si no se cambia)
+                    val correoPendiente: String? = if (nuevoCorreo.isNotEmpty()) nuevoCorreo else null
+                    val cambiaPassword = nuevaPass.isNotEmpty()
+
+                    // Actualizar Correo: Firebase envía un enlace al nuevo correo y solo lo cambia
+                    // cuando el usuario lo abre (sustituye a updateEmail, que está obsoleto)
                     if (nuevoCorreo.isNotEmpty()) {
-                        user.updateEmail(nuevoCorreo).addOnCompleteListener { taskEmail ->
+                        user.verifyBeforeUpdateEmail(nuevoCorreo).addOnCompleteListener { taskEmail ->
                             if (taskEmail.isSuccessful) {
                                 cambiosRealizados++
-                                comprobarFin(cambiosRealizados, operacionesEsperadas)
+                                comprobarFin(cambiosRealizados, operacionesEsperadas, correoPendiente, cambiaPassword)
                             } else {
                                 Toast.makeText(this, "Error al cambiar correo: ${taskEmail.exception?.message}", Toast.LENGTH_LONG).show()
                             }
@@ -100,7 +112,7 @@ class EditarPerfilActivity : AppCompatActivity() {
                         user.updatePassword(nuevaPass).addOnCompleteListener { taskPass ->
                             if (taskPass.isSuccessful) {
                                 cambiosRealizados++
-                                comprobarFin(cambiosRealizados, operacionesEsperadas)
+                                comprobarFin(cambiosRealizados, operacionesEsperadas, correoPendiente, cambiaPassword)
                             } else {
                                 Toast.makeText(this, "Error al cambiar contraseña: ${taskPass.exception?.message}", Toast.LENGTH_LONG).show()
                             }
@@ -115,11 +127,26 @@ class EditarPerfilActivity : AppCompatActivity() {
         }
     }
 
-    // Función auxiliar para cerrar la pantalla solo cuando terminen todas las actualizaciones
-    private fun comprobarFin(cambiosRealizados: Int, operacionesEsperadas: Int) {
-        if (cambiosRealizados == operacionesEsperadas) {
+    // Función auxiliar para cerrar la pantalla solo cuando terminen todas las actualizaciones.
+    // Si se ha pedido cambiar el correo, avisa de que hay que confirmarlo desde el enlace.
+    private fun comprobarFin(cambiosRealizados: Int, operacionesEsperadas: Int, correoPendiente: String?, cambiaPassword: Boolean) {
+        if (cambiosRealizados != operacionesEsperadas) return
+
+        if (correoPendiente == null) {
             Toast.makeText(this, "Perfil actualizado correctamente", Toast.LENGTH_SHORT).show()
             finish()
+            return
         }
+
+        // La pantalla podría haberse cerrado mientras respondía Firebase
+        if (isFinishing || isDestroyed) return
+
+        val inicio = if (cambiaPassword) "Tu contraseña se ha actualizado. " else ""
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Revisa tu correo")
+            .setMessage("${inicio}Te hemos enviado un enlace a $correoPendiente. Tu correo no cambiará hasta que lo abras; a partir de entonces, inicia sesión con el nuevo.")
+            .setCancelable(false)
+            .setPositiveButton("Entendido") { _, _ -> finish() }
+            .show()
     }
 }

@@ -41,7 +41,7 @@
 **✅ Disponible**
 
 * Registro, inicio y cierre de sesión con Firebase Authentication. La sesión se recuerda al volver a abrir la app.
-* Cambio de correo y contraseña desde Ajustes.
+* Cambio de contraseña y de correo (con un enlace de confirmación) desde Ajustes.
 * Eliminación de la cuenta desde las Preguntas Frecuentes, confirmando el correo y la contraseña.
 * Código QR personal, generado al momento.
 * Carrusel de ofertas destacadas, normas del programa y catálogo de recompensas de los seis locales.
@@ -85,6 +85,7 @@ La aplicación ha sido desarrollada utilizando una arquitectura híbrida y moder
 * **Sesión recordada (`LoginActivity`):** Al abrir la app comprueba si ya hay una sesión de Firebase iniciada y, si la hay, entra directamente en la pantalla principal.
 * **Validación de contraseñas (`RegistroActivity` y `EditarPerfilActivity`):** Una expresión regular exige al menos 6 caracteres con una mayúscula, una minúscula, un número y un símbolo.
 * **Reautenticación (`EditarPerfilActivity` y `FaqFragment`):** Antes de cambiar el correo o la contraseña, o de eliminar la cuenta, vuelve a comprobar la contraseña actual con Firebase, que lo exige para las operaciones sensibles.
+* **Cambio de correo verificado (`EditarPerfilActivity`):** Usa `verifyBeforeUpdateEmail`, que envía un enlace al nuevo correo y solo lo cambia cuando el usuario lo abre.
 
 ### Plataforma y equipos
 * **Dispositivos:** Pensada y optimizada para **teléfonos móviles estándar**.
@@ -228,7 +229,9 @@ En la barra de navegación inferior, pulsa el botón **Ajustes** para acceder a 
 En la parte superior de la pantalla de *Configuración* verás tu nombre de usuario (la parte de tu correo anterior a la @) y tu correo electrónico. Pulsa en **"Editar Perfil"** (texto rojo) para cambiar tu correo o tu contraseña:
 1. Escribe tu **Nuevo Correo Electrónico**, tu **Nueva Contraseña** o ambos. La nueva contraseña debe tener al menos 6 caracteres, con una mayúscula, una minúscula, un número y un símbolo.
 2. Por seguridad, introduce también tu **Contraseña Actual**.
-3. Pulsa **"Guardar Cambios"**. Si todo es correcto, verás el mensaje *"Perfil actualizado correctamente"*. Si prefieres no cambiar nada, pulsa **"Cancelar"**.
+3. Pulsa **"Guardar Cambios"**. Si prefieres no cambiar nada, pulsa **"Cancelar"**.
+
+La nueva contraseña se aplica al momento y verás el mensaje *"Perfil actualizado correctamente"*. El correo, en cambio, necesita confirmación: la app te enviará un enlace a la nueva dirección y tu correo no cambiará hasta que lo abras. A partir de entonces, inicia sesión con el nuevo.
 
 #### 5.2 Información legal
 Dispones de un submenú para consultar la documentación de la app en cualquier momento:
